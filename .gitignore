@@ -1,0 +1,30 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Build Outputs (Maven & Gradle)
+target/
+build/
+.gradle/
+out/
+
+# Maven Wrapper & Logs
+*.log
+logs/
+
+# IDEs (IntelliJ IDEA, VS Code, Eclipse)
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.project
+.classpath
+
+# OS Generated Files
+.DS_Store
+Thumbs.db

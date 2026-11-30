@@ -1,0 +1,117 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: linkedin-postgres
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports: ["5432:5432"]
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d
+
+  neo4j:
+    image: neo4j:5-community
+    environment:
+      NEO4J_AUTH: ${NEO4J_USER}/${NEO4J_PASSWORD}
+    ports: ["7474:7474", "7687:7687"]
+    volumes:
+      - neo4j_data:/data
+
+  kafka:
+    image: confluentinc/cp-kafka:7.7.0
+    ports: [ "29092:29092" ]
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093,EXTERNAL://0.0.0.0:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+
+
+  discovery-service:
+    build: ./discovery-service
+    ports: ["8761:8761"]
+    env_file: .env
+    restart: on-failure
+
+  api-gateway:
+    build: ./api-gateway
+    ports: [ "8080:8080" ]
+    env_file: .env
+    restart: on-failure
+    environment:
+      EUREKA_HOST: discovery-service
+    depends_on: [discovery-service]
+
+  user-service:
+    build: ./user-service
+    env_file: .env
+    restart: on-failure
+    ports: [ "9020:9020" ]
+    environment:
+      DB_HOST: postgres
+      DB_NAME: linkedin_users
+      EUREKA_HOST: discovery-service
+    depends_on: [ postgres, discovery-service ]
+
+
+  posts-service:
+    build: ./posts-service
+    env_file: .env
+    restart: on-failure
+    ports: ["9010:9010"]
+    environment:
+      DB_HOST: postgres
+      DB_NAME: linkedin_posts
+      EUREKA_HOST: discovery-service
+      KAFKA_HOST: kafka
+    depends_on: [postgres, kafka, discovery-service]
+
+  connections-service:
+    build: ./connections-service
+    env_file: .env
+    restart: on-failure
+    ports: [ "9030:9030" ]
+    environment:
+      NEO4J_HOST: neo4j
+      EUREKA_HOST: discovery-service
+      KAFKA_HOST: kafka
+    depends_on: [ neo4j, kafka, discovery-service ]
+
+  notifications-service:
+    build: ./notifications-service
+    env_file: .env
+    restart: on-failure
+    ports: [ "9040:9040" ]
+    environment:
+      DB_HOST: postgres
+      DB_NAME: linkedin_notifications
+      EUREKA_HOST: discovery-service
+      KAFKA_HOST: kafka
+    depends_on: [ postgres, kafka, discovery-service ]
+
+  uploader-service:
+    build: ./uploader-service
+    env_file: .env
+    restart: on-failure
+    ports: [ "9050:9050" ]
+    environment:
+      EUREKA_HOST: discovery-service
+    depends_on: [ discovery-service ]
+
+volumes:
+  postgres_data:
+  neo4j_data:
+
+
+
+
+
+
+
