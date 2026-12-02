@@ -58,7 +58,8 @@ services:
       DB_HOST: postgres
       DB_NAME: linkedin_users
       EUREKA_HOST: discovery-service
-    depends_on: [ postgres, discovery-service ]
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on: [ postgres, kafka, discovery-service ]
 
 
   posts-service:
@@ -71,6 +72,7 @@ services:
       DB_NAME: linkedin_posts
       EUREKA_HOST: discovery-service
       KAFKA_HOST: kafka
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     depends_on: [postgres, kafka, discovery-service]
 
   connections-service:
@@ -82,6 +84,7 @@ services:
       NEO4J_HOST: neo4j
       EUREKA_HOST: discovery-service
       KAFKA_HOST: kafka
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     depends_on: [ neo4j, kafka, discovery-service ]
 
   notifications-service:
@@ -94,6 +97,7 @@ services:
       DB_NAME: linkedin_notifications
       EUREKA_HOST: discovery-service
       KAFKA_HOST: kafka
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     depends_on: [ postgres, kafka, discovery-service ]
 
   uploader-service:
@@ -104,6 +108,16 @@ services:
     environment:
       EUREKA_HOST: discovery-service
     depends_on: [ discovery-service ]
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    ports:
+      - "8090:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+    depends_on:
+      - kafka
 
 volumes:
   postgres_data:
