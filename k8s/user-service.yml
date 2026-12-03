@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-service
+  namespace: linkedin
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: user-service
+  template:
+    metadata:
+      labels:
+        app: user-service
+    spec:
+      containers:
+        - name: user-service
+          image: ${IMAGE_REGISTRY}/user-service:${IMAGE_TAG}
+          ports:
+            - containerPort: 9020
+          env:
+            - name: DB_NAME
+              value: "linkedin_users"
+          envFrom:
+            - configMapRef:
+                name: linkedin-config
+            - secretRef:
+                name: linkedin-secrets
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "1Gi"
+              cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-service
+  namespace: linkedin
+spec:
+  selector:
+    app: user-service
+  ports:
+    - port: 9020
+      targetPort: 9020

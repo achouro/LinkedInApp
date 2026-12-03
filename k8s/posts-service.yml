@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: posts-service
+  namespace: linkedin
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: posts-service
+  template:
+    metadata:
+      labels:
+        app: posts-service
+    spec:
+      containers:
+        - name: posts-service
+          image: ${IMAGE_REGISTRY}/posts-service:${IMAGE_TAG}
+          ports:
+            - containerPort: 9010
+          env:
+            - name: DB_NAME
+              value: "linkedin_posts"
+          envFrom:
+            - configMapRef:
+                name: linkedin-config
+            - secretRef:
+                name: linkedin-secrets
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "1Gi"
+              cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: posts-service
+  namespace: linkedin
+spec:
+  selector:
+    app: posts-service
+  ports:
+    - port: 9010
+      targetPort: 9010

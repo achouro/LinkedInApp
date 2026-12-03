@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notifications-service
+  namespace: linkedin
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notifications-service
+  template:
+    metadata:
+      labels:
+        app: notifications-service
+    spec:
+      containers:
+        - name: notifications-service
+          image: ${IMAGE_REGISTRY}/notifications-service:${IMAGE_TAG}
+          ports:
+            - containerPort: 9040
+          env:
+            - name: DB_NAME
+              value: "linkedin_notifications"
+          envFrom:
+            - configMapRef:
+                name: linkedin-config
+            - secretRef:
+                name: linkedin-secrets
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "1Gi"
+              cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notifications-service
+  namespace: linkedin
+spec:
+  selector:
+    app: notifications-service
+  ports:
+    - port: 9040
+      targetPort: 9040

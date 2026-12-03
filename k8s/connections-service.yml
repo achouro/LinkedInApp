@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: connections-service
+  namespace: linkedin
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: connections-service
+  template:
+    metadata:
+      labels:
+        app: connections-service
+    spec:
+      containers:
+        - name: connections-service
+          image: ${IMAGE_REGISTRY}/connections-service:${IMAGE_TAG}
+          ports:
+            - containerPort: 9030
+          envFrom:
+            - configMapRef:
+                name: linkedin-config
+            - secretRef:
+                name: linkedin-secrets
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "1Gi"
+              cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: connections-service
+  namespace: linkedin
+spec:
+  selector:
+    app: connections-service
+  ports:
+    - port: 9030
+      targetPort: 9030
